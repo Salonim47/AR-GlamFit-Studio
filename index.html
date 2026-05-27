@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR GlamFit Studio - Virtual Try-On</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- MediaPipe Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+</head>
+<body>
+    <!-- Background Animated Gradients -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <i class="fa-solid fa-wand-magic-sparkles logo-icon"></i>
+                <span class="logo-text">GLAMFIT <span class="accent-text">AR</span></span>
+            </div>
+            <div class="system-status">
+                <span class="status-dot pulsating"></span>
+                <span class="status-label" id="statusLabel">Initializing AI Engine...</span>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-layout">
+            <!-- Left Side: Viewport -->
+            <section class="viewport-section">
+                <div class="viewport-wrapper">
+                    <!-- Scanner Lines (Cyberpunk Mode) -->
+                    <div class="scanner-grid" id="scannerGrid"></div>
+                    <div class="scanner-line" id="scannerLine"></div>
+
+                    <!-- Video & Drawing Canvas -->
+                    <video class="input_video" style="display: none;" playsinline></video>
+                    <canvas class="output_canvas"></canvas>
+
+                    <!-- Tech HUD Overlays -->
+                    <div class="hud-box hud-top-left">
+                        <div class="hud-title">SYSTEM PROFILE</div>
+                        <div class="hud-value">MODEL: FACEMESH v2.0</div>
+                        <div class="hud-value">TRACK: ACTIVE (468 PTS)</div>
+                    </div>
+                    <div class="hud-box hud-top-right">
+                        <div class="hud-title">RENDER QUALITY</div>
+                        <div class="hud-value" id="hudFps">60 FPS</div>
+                        <div class="hud-value" id="hudLatency">LATENCY: 8ms</div>
+                    </div>
+                    <div class="hud-box hud-bottom-left">
+                        <div class="hud-title">COORDINATE MAPPING</div>
+                        <div class="hud-value" id="hudCoords">X: 0.000 | Y: 0.000</div>
+                    </div>
+
+                    <!-- Overlay Shutter Flash Effect -->
+                    <div class="shutter-flash" id="shutterFlash"></div>
+
+                    <!-- Viewport Floating Action Controls -->
+                    <div class="viewport-actions">
+                        <button id="compareBtn" class="action-btn" title="Hold to Compare (Show Natural)">
+                            <i class="fa-solid fa-eye-slash"></i> <span>Compare</span>
+                        </button>
+                        <button id="snapshotBtn" class="action-btn primary-action-btn" title="Capture AR Photo">
+                            <i class="fa-solid fa-camera"></i> <span>Capture</span>
+                        </button>
+                        <button id="resetBtn" class="action-btn" title="Reset All Filters">
+                            <i class="fa-solid fa-rotate-left"></i> <span>Reset</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Sidebar Settings -->
+            <section class="settings-sidebar">
+                <div class="sidebar-scroll">
+                    
+                    <!-- Section: Tech Overlays -->
+                    <div class="settings-card">
+                        <h3><i class="fa-solid fa-display"></i> Tech HUD Options</h3>
+                        <div class="control-group">
+                            <div class="toggle-container">
+                                <label class="switch">
+                                    <input type="checkbox" id="toggleMesh" checked>
+                                    <span class="slider round"></span>
+                                </label>
+                                <span class="toggle-label">Show AI Landmark Mesh</span>
+                            </div>
+                            <div class="toggle-container">
+                                <label class="switch">
+                                    <input type="checkbox" id="toggleScanner">
+                                    <span class="slider round"></span>
+                                </label>
+                                <span class="toggle-label">Enable Cyberpunk Scanner HUD</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Eyewear Try-on -->
+                    <div class="settings-card">
+                        <h3><i class="fa-solid fa-glasses"></i> Virtual Eyewear</h3>
+                        
+                        <div class="style-selector">
+                            <label>Sunglasses Style</label>
+                            <div class="style-grid">
+                                <button class="style-option active" data-style="none">
+                                    <i class="fa-solid fa-ban"></i>
+                                    <span>None</span>
+                                </button>
+                                <button class="style-option" data-style="aviator">
+                                    <i class="fa-solid fa-glasses"></i>
+                                    <span>Aviator</span>
+                                </button>
+                                <button class="style-option" data-style="cateye">
+                                    <i class="fa-solid fa-glasses"></i>
+                                    <span>Cat-Eye</span>
+                                </button>
+                                <button class="style-option" data-style="cyberpunk">
+                                    <i class="fa-solid fa-glasses"></i>
+                                    <span>Cyberpunk</span>
+                                </button>
+                                <button class="style-option" data-style="round">
+                                    <i class="fa-solid fa-glasses"></i>
+                                    <span>Retro Round</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Frame Color -->
+                        <div class="control-group" id="frameColorGroup" style="display: none;">
+                            <label>Frame Color</label>
+                            <div class="color-palette" id="frameColorPalette">
+                                <div class="color-swatch active" data-color="#111111" style="background-color: #111111;" title="Matte Black"></div>
+                                <div class="color-swatch" data-color="#d4af37" style="background-color: #d4af37;" title="Classic Gold"></div>
+                                <div class="color-swatch" data-color="#e2e2e2" style="background-color: #e2e2e2;" title="Chrome Silver"></div>
+                                <div class="color-swatch" data-color="#00f3ff" style="background-color: #00f3ff;" title="Neon Blue"></div>
+                                <div class="color-swatch" data-color="#ff007f" style="background-color: #ff007f;" title="Neon Pink"></div>
+                            </div>
+                        </div>
+
+                        <!-- Lens Config -->
+                        <div class="control-group" id="lensConfigGroup" style="display: none;">
+                            <div class="slider-wrapper">
+                                <div class="slider-header">
+                                    <label>Lens Opacity</label>
+                                    <span id="lensOpacityValue">75%</span>
+                                </div>
+                                <input type="range" id="lensOpacity" min="10" max="95" value="75">
+                            </div>
+                            
+                            <label>Lens Tint</label>
+                            <div class="color-palette" id="lensTintPalette">
+                                <div class="color-swatch active" data-color="dark" style="background: linear-gradient(135deg, #111, #444);" title="Dark Gradient"></div>
+                                <div class="color-swatch" data-color="gold" style="background: linear-gradient(135deg, #f39c12, #f1c40f);" title="Gold Reflective"></div>
+                                <div class="color-swatch" data-color="cyan-magenta" style="background: linear-gradient(135deg, #00f3ff, #ff007f);" title="Cyber Sunset"></div>
+                                <div class="color-swatch" data-color="emerald" style="background: linear-gradient(135deg, #2ecc71, #1abc9c);" title="Emerald Ocean"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Lipstick Try-on -->
+                    <div class="settings-card">
+                        <h3><i class="fa-solid fa-circle"></i> Lip Color Studio</h3>
+                        
+                        <div class="control-group">
+                            <label>Lipstick Shade</label>
+                            <div class="color-palette" id="lipstickPalette">
+                                <div class="color-swatch active" data-color="none" style="background: linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%); background-size: 8px 8px; background-position: 0 0, 0 4px, 4px -4px, -4px 0;" title="No Lipstick"></div>
+                                <div class="color-swatch" data-color="#b50e29" style="background-color: #b50e29;" title="Crimson Red"></div>
+                                <div class="color-swatch" data-color="#d63384" style="background-color: #d63384;" title="Hot Pink"></div>
+                                <div class="color-swatch" data-color="#8a2be2" style="background-color: #8a2be2;" title="Electric Purple"></div>
+                                <div class="color-swatch" data-color="#581845" style="background-color: #581845;" title="Cosmic Plum"></div>
+                                <div class="color-swatch" data-color="#ff7f50" style="background-color: #ff7f50;" title="Coral Glow"></div>
+                            </div>
+                        </div>
+
+                        <div class="control-group" id="lipstickSliders" style="display: none;">
+                            <div class="slider-wrapper">
+                                <div class="slider-header">
+                                    <label>Color Intensity</label>
+                                    <span id="lipOpacityValue">60%</span>
+                                </div>
+                                <input type="range" id="lipOpacity" min="10" max="90" value="60">
+                            </div>
+                            <div class="slider-wrapper">
+                                <div class="slider-header">
+                                    <label>Glossiness</label>
+                                    <span id="lipGlossValue">40%</span>
+                                </div>
+                                <input type="range" id="lipGloss" min="0" max="100" value="40">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Camera Selection -->
+                    <div class="settings-card">
+                        <h3><i class="fa-solid fa-camera-rotate"></i> Camera Settings</h3>
+                        <div class="control-group">
+                            <label for="cameraSelect">Active Device</label>
+                            <select id="cameraSelect" class="form-select">
+                                <option value="">Loading camera list...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Hidden audio element for shutter sound -->
+    <audio id="shutterSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-84.wav" preload="auto"></audio>
+    <!-- Script file link -->
+    <script src="script.js"></script>
+</body>
+</html>
